@@ -1,0 +1,11 @@
+# mov-data-v1-small — профиль small выпуска mov-data-v1 hammerhall-data: архив целиком, потом файлы
+# строка @archive: путь от адреса выпусков, байт, sha256 архива; файлы: имя, байт, sha256 файла, строк данных
+@archive	mov-data-v1/mov-data-v1-small.tar	5775360	737a175279c02db7de22eba59717188c2de3fce37b0c5869952f6367ca4e5b62
+genres.tsv.gz	212	f326c09176d32248ea14247fd4b2a155748162f203e79fa5ce2e2e8221d352b8	24
+movies.tsv.gz	142237	945e622f63a0a7edec3648526726f06d269d1c0aedbc30ff7581841c3636a4f7	3843
+directors.tsv.gz	39614	645d7ee77b0257484d65be7531b569e1a1cfe59b53ca81ebc986ee33551be224	1794
+actors.tsv.gz	703370	028ff49a3491b51233f69031b7ee0b05f1deb811429d82fee33c0f9b446c1c02	34770
+movies_genres.tsv.gz	31368	6115fbc4d5bc5c630d5d9c9ab87d9ef1aa41217ecc4356dcd4699c27557becfd	11347
+movies_directors.tsv.gz	25818	f126896e092a3a086fd0344c223912da1e635e3b9e2764e64e7da5107e7ee97e	4309
+directors_genres.tsv.gz	24965	a03ab66745bb15d2d852f5437f7c2aa2f6eafdfb8e7826781a1c833b46cc33d7	7615
+roles.tsv.gz	643190	1cde7319a0aba9f111b8a32df6a3d1a6826cb0e5d9a22f86ee84c8319de9add0	75607

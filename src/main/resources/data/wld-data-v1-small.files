@@ -1,0 +1,6 @@
+# wld-data-v1-small — профиль small выпуска wld-data-v1 hammerhall-data: архив целиком, потом файлы
+# строка @archive: путь от адреса выпусков, байт, sha256 архива; файлы: имя, байт, sha256 файла, строк данных
+@archive	wld-data-v1/wld-data-v1-small.tar	532480	3d5803f1e89ea2b167c5c1245924e75f8a7f1b2b284d7372d93cfee66a50a723
+countries.tsv.gz	14115	e78bf3545175eb67a2c022c0984eddb29705c4b0c8b6d51bb04c0a93483bc9b9	244
+cities.tsv.gz	194080	62bd7ba20558e568914682a9bc5dd62ee779cd6de35320f08469125c6e15a963	5891
+country_languages.tsv.gz	20069	37dca83ea58ef51a65acc60be247d8fd7b4f272a4e593df8e506942001164ed7	1607

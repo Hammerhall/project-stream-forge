@@ -1,0 +1,12 @@
+# air-data-v1-small — профиль small выпуска air-data-v1 hammerhall-data: архив целиком, потом файлы
+# строка @archive: путь от адреса выпусков, байт, sha256 архива; файлы: имя, байт, sha256 файла, строк данных
+@archive	air-data-v1/air-data-v1-small.tar	37191680	20cf6f19363bb9e26910c79e90bd461f965de7fe80e708b18de19a94aae1235a
+airports.tsv.gz	261724	164fcab06012366fa7f078ed40029d3b61a8f586e413def91728a1328849b857	5453
+airplanes.tsv.gz	328	c5a5c82a1e2986d29837a0fe54a565cc00720610eb1fdc0e9aa9f5f6852f0365	10
+seats.tsv.gz	3827	bb0cad2507c7709e11bd1ab6d3f498fd26105fb7aeab54765dec33af15d820d5	1741
+routes.tsv.gz	376182	6a4bd1c8fa14de5889de59cd5fbb211c1bea5189704176e27c73651d5e6b1138	42850
+flights.tsv.gz	9404560	4dba89b532a842b2fab38751e380d348d80ca65baaa36f15315489754ec8c5b4	589334
+bookings.tsv.gz	4865556	938c9614088203dc10b579bf16fb6d9e44c30929651f7c661cf025543790e5ae	221022
+tickets.tsv.gz	8962867	22a26f124cbd09ed94718e62e2b8fe4639abb0abae0fe06d1a4ba105944db455	471264
+segments.tsv.gz	4502382	7fd7bd373e0bb62abc7d4f1ef7c0366070227993211c07836cd725c29c79ba2b	710265
+boarding_passes.tsv.gz	8704476	a2f0766a971502ea6cc6e835ba9acc02f0a2b49fe832240e09bfa5b355e03882	677276
