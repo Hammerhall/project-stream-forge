@@ -15,13 +15,12 @@ REM  и человек навсегда остаётся со старым.
 REM
 REM  ── Сумма — до первого запуска (с 0.2.0) ────────────────────
 REM  Рядом с jar в релизе лежит cli-<версия>.jar.sha256 — одна строка
-REM  формата sha256sum. PowerShell скачивает jar во временный файл,
-REM  сверяет его Get-FileHash с этой строкой и только тогда даёт ему
-REM  настоящее имя; не сошлось — файл удаляется, клиент не запускается.
-REM  Адрес и путь PowerShell берёт из переменных окружения JAR и URL,
-REM  а не из текста команды: апостроф в имени пользователя (O'Neil)
-REM  не ломает кавычки. Коды выхода PowerShell: 2 — не скачался jar,
-REM  4 — не скачалась сумма, 3 — сумма не сошлась.
+REM  формата sha256sum. Скачивает и сверяет .hammerhall\Fetch.java —
+REM  маленькая программа на Java рядом с клиентом (с 10.12.2026): jar
+REM  во временный файл, сумма, сверка, и только тогда настоящее имя;
+REM  не сошлось — файл удаляется, клиент не запускается. Коды выхода:
+REM  2 — не скачался jar, 4 — не скачалась сумма, 3 — сумма не сошлась.
+REM  Java здесь и так нужна — без неё не решить ни одной задачи.
 REM
 REM  `hammerhall update` — принудительно перекачать. Перехватывается
 REM  ДО запуска java: на Windows работающий jar заблокирован, и сам
@@ -30,9 +29,8 @@ REM
 REM  ⚠️ EnableDelayedExpansion обязателен. Раньше URL собирался внутри
 REM  блока if (...) через %URL%, а cmd подставляет переменные при
 REM  разборе ВСЕГО блока — то есть до того, как set выполнится.
-REM  В powershell уезжал пустой адрес, и загрузка молча не работала.
-REM  Внутри блоков переменные читаются только как !URL!. И поэтому же
-REM  в строке PowerShell нет восклицательных знаков.
+REM  В загрузку уезжал пустой адрес, и она молча не работала.
+REM  Внутри блоков переменные читаются только как !URL!.
 REM
 REM  ── Кодировка консоли ───────────────────────────────────────
 REM  chcp 65001 переводит консоль в UTF-8 — с 0.2.0 сразу, первой
@@ -103,10 +101,19 @@ echo Загружаю клиент %VERSION%...
 if not exist "%DIR%" mkdir "%DIR%"
 REM Во временный файл, потом переименование: оборвётся связь на середине —
 REM останется мусор с временным именем, а не битый jar под правильным.
-REM Имя jar получает только после сверки суммы.
-powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}; $w = New-Object Net.WebClient; $p = $env:JAR + '.part'; try { $w.DownloadFile($env:URL, $p) } catch { Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $p; exit 2 }; try { $s = $w.DownloadString($env:URL + '.sha256') } catch { Remove-Item -Force -LiteralPath $p; exit 4 }; $want = ($s.Trim() -split '\s+')[0].ToLower(); $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $p).Hash.ToLower(); if (($want -notmatch '^[0-9a-f]{64}$') -or ($got -ne $want)) { Remove-Item -Force -LiteralPath $p; [Console]::Error.WriteLine('  want: ' + $want); [Console]::Error.WriteLine('  got:  ' + $got); exit 3 }; Move-Item -Force -LiteralPath $p -Destination $env:JAR; exit 0"
+REM Имя jar получает только после сверки суммы. Всё это — Fetch.java.
+if not exist "%DIR%\Fetch.java" (
+    echo Нет файла .hammerhall\Fetch.java — он приезжает вместе с кузницей.
+    echo Обновите кузницу: git pull. Файл пропал из папки — git checkout -- .hammerhall/Fetch.java
+    exit /b 1
+)
+java -Djava.net.useSystemProxies=true "%DIR%\Fetch.java" "%URL%" "%JAR%"
 set DL=%errorlevel%
 if "%DL%"=="0" goto :downloaded
+if "%DL%"=="1" (
+    echo Java не смогла запустить .hammerhall\Fetch.java — нужна JDK 25: проверьте java -version.
+    exit /b 1
+)
 if "%DL%"=="3" (
     echo Скачанный клиент не совпал с опубликованной суммой — файл удалён, запускать не буду.
     echo Повторите позже. Не проходит — напишите нам: это может быть подмена по дороге.
