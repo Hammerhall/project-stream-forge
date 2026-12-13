@@ -50,6 +50,13 @@ import java.util.Objects;
  * при следующем запуске он скачается заново. На диске файл признаётся своим по размеру; полная
  * сверка — {@link #verify(String)}.
  *
+ * <p><b>Если выпуск обновился.</b> Линия данных дописывает в выпуск новые таблицы, и архив профиля под тем же
+ * тегом становится другим (так было 08.12 и 11.12.2026: «Кино» и «Мир»). Тогда сумма архива с паспортом не сходится,
+ * но это не повод отказывать: доверие — к суммам файлов паспорта, а не архива. Архив распаковывается, каждый файл
+ * паспорта сверяется со своей строкой; все сошлись — работаем дальше и говорим, что кузницу стоит обновить. Не сошёлся
+ * или пропал хоть один файл паспорта — отказ: данные задач в выпуске другие, нужна новая кузница
+ * ({@link PassportMismatch}). Архив больше паспортного в 32 раза (и больше 1 ГБ) не качается.
+ *
  * <p>Класс не знает ни про авиа, ни про Stream Forge — только про выпуск и паспорт. Им может
  * пользоваться любая кузница, которой нужны те же данные.
  */
@@ -57,6 +64,19 @@ public final class DataSet {
 
     /** Выпуски открытых наборов данных Hammerhall. */
     public static final String DEFAULT_URL = "https://github.com/Hammerhall/hammerhall-data/releases/download/";
+
+    /** Во сколько раз архив выпуска может быть больше паспортного (но не меньше 1 ГБ), прежде чем загрузка встанет. */
+    static final int ARCHIVE_GROWTH = 32;
+
+    /**
+     * Файл из выпуска не совпал с паспортом кузницы или пропал из архива: данные задач в выпуске другие, чем знает
+     * кузница (или файл скачался не целиком). Помогает обновить кузницу, а не «проверить интернет».
+     */
+    public static final class PassportMismatch extends IOException {
+        PassportMismatch(String message) {
+            super(message);
+        }
+    }
 
     private final String version;
     private final Map<String, FileInfo> files;
@@ -181,7 +201,7 @@ public final class DataSet {
             }
             return target;
         } catch (IOException e) {
-            throw new IllegalStateException(failure(info, e.getMessage()), e);
+            throw new IllegalStateException(failure(info, e), e);
         }
     }
 
@@ -206,15 +226,17 @@ public final class DataSet {
     }
 
     /**
-     * Архив профиля: скачать во временный файл (сумма — по паспорту), разобрать, файлы паспорта записать каждый
-     * через временный со сверкой суммы, архив удалить. Чего из паспорта в архиве не нашлось — ошибка.
+     * Архив профиля: скачать во временный файл, разобрать, файлы паспорта записать каждый через временный со сверкой
+     * суммы, архив удалить. Чего из паспорта в архиве не нашлось — ошибка. Сумма архива не сошлась с паспортом —
+     * не ошибка (выпуск дописали), если сошлись все файлы паспорта; тогда — совет обновить кузницу.
      */
     private void unpack() throws IOException {
         System.out.printf("Набор %s: скачиваю архив %s (%s) — один раз, дальше файлы берутся с диска: %s%n",
                 version, archive.fileName(), megabytes(archive.bytes()), dir);
         Path tar = dir.resolve(archive.fileName() + ".download");
         try {
-            fetch(baseUrl.resolve(archive.path()), archive.fileName(), archive.bytes(), archive.sha256(), tar);
+            boolean same = fetch(baseUrl.resolve(archive.path()), archive.fileName(), archive.bytes(),
+                    archive.sha256(), tar, false);
             Map<String, Boolean> found = new LinkedHashMap<>();
             files.keySet().forEach(name -> found.put(name, false));
             try (InputStream in = new BufferedInputStream(Files.newInputStream(tar), 1 << 16)) {
@@ -230,15 +252,30 @@ public final class DataSet {
             List<String> missing = found.entrySet().stream().filter(e -> !e.getValue()).map(Map.Entry::getKey)
                     .toList();
             if (!missing.isEmpty()) {
-                throw new IOException("в архиве " + archive.fileName() + " нет файлов " + missing);
+                throw new PassportMismatch("в архиве " + archive.fileName() + " нет файлов " + missing);
             }
             System.out.printf("  %s: распакован, файлов %d%n", archive.fileName(), files.size());
+            if (!same) {
+                System.out.printf("  %s в выпуске новее паспорта кузницы (%s вместо %s): файлы задач те же, каждый"
+                                + " сверен по своей сумме. Обнови кузницу (git pull), когда будет удобно.%n",
+                        archive.fileName(), megabytes(Files.size(tar)), megabytes(archive.bytes()));
+            }
         } finally {
             Files.deleteIfExists(tar);
         }
     }
 
     private void fetch(URI url, String label, long bytes, String sha256, Path target) throws IOException {
+        fetch(url, label, bytes, sha256, target, true);
+    }
+
+    /**
+     * Скачать в {@code target} со сверкой с паспортом. {@code strict} — не сошлось с паспортом, значит отказ
+     * ({@link PassportMismatch}); иначе файл сохраняется и возвращается {@code false} — для архива профиля, чьи файлы
+     * сверяются по одному.
+     */
+    private boolean fetch(URI url, String label, long bytes, String sha256, Path target, boolean strict)
+            throws IOException {
         HttpClient client = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .proxy(ProxySelector.getDefault())
@@ -257,17 +294,21 @@ public final class DataSet {
             throw new IOException("сервер ответил " + response.statusCode() + " на " + url);
         }
         try (InputStream in = response.body()) {
-            save(in, label, bytes, sha256, target, true);
+            return save(in, label, bytes, sha256, target, true, strict);
         }
     }
 
     private void write(InputStream in, FileInfo info, Path target) throws IOException {
-        save(in, info.name(), info.bytes(), info.sha256(), target, false);
+        save(in, info.name(), info.bytes(), info.sha256(), target, false, true);
     }
 
-    /** Поток — во временный файл рядом, со сверкой размера и суммы; совпало — переименовать в {@code target}. */
-    private void save(InputStream in, String label, long bytes, String sha256, Path target, boolean progress)
-            throws IOException {
+    /**
+     * Поток — во временный файл рядом, со сверкой размера и суммы; совпало — переименовать в {@code target}.
+     * Не совпало: {@code strict} — отказ, иначе тоже переименовать и вернуть {@code false}.
+     */
+    private boolean save(InputStream in, String label, long bytes, String sha256, Path target, boolean progress,
+                         boolean strict) throws IOException {
+        long limit = strict ? bytes : archiveLimit(bytes);
         Path part = Files.createTempFile(dir, label + ".", ".part");
         try {
             MessageDigest digest = sha256();
@@ -279,16 +320,21 @@ public final class DataSet {
                     out.write(buffer, 0, n);
                     digest.update(buffer, 0, n);
                     written += n;
+                    if (written > limit && !strict) {
+                        throw new IOException(label + " больше " + megabytes(limit) + " — так выпуск не растёт; "
+                                + "загрузка остановлена");
+                    }
                     int percent = bytes > 0 ? (int) (written * 100 / bytes) : 100;
-                    if (progress && percent >= shownPercent + 10 && bytes >= (8L << 20)) {
+                    if (progress && percent >= shownPercent + 10 && percent <= 100 && bytes >= (8L << 20)) {
                         shownPercent = percent - percent % 10;
                         System.out.printf("  %s: %d %%%n", label, shownPercent);
                     }
                 }
             }
             String sha = HexFormat.of().formatHex(digest.digest());
-            if (written != bytes || !sha.equals(sha256)) {
-                throw new IOException(label + " не совпал с паспортом: " + written + " байт вместо " + bytes
+            boolean same = written == bytes && sha.equals(sha256);
+            if (!same && strict) {
+                throw new PassportMismatch(label + " не совпал с паспортом: " + written + " байт вместо " + bytes
                         + ", сумма " + sha);
             }
             try {
@@ -296,14 +342,20 @@ public final class DataSet {
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
             }
+            return same;
         } finally {
             Files.deleteIfExists(part);
         }
     }
 
-    private String failure(FileInfo info, String reason) {
-        String head = "Не удалось получить файл " + info.name() + " набора " + version + ": " + reason + ".\n"
-                + "Проверь интернет и запусти ещё раз. ";
+    private String failure(FileInfo info, IOException cause) {
+        String reason = "Не удалось получить файл " + info.name() + " набора " + version + ": " + cause.getMessage()
+                + ".\n";
+        if (cause instanceof PassportMismatch) {
+            return reason + "Данные в выпуске не совпали с паспортом кузницы: выпуск обновился, а кузница — ещё нет"
+                    + " (или файл скачался не целиком). Обнови кузницу — git pull — и запусти ещё раз.";
+        }
+        String head = reason + "Проверь интернет и запусти ещё раз. ";
         if (archive != null) {
             return head + "Или скачай архив руками:\n  " + baseUrl.resolve(archive.path()) + "\n"
                     + "и положи файлы из его папки сюда:\n  " + dir;
@@ -362,6 +414,11 @@ public final class DataSet {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** Предел архива выпуска при загрузке: в {@code ARCHIVE_GROWTH} раз больше паспортного, но не меньше 1 ГБ. */
+    static long archiveLimit(long passportBytes) {
+        return Math.max(passportBytes * ARCHIVE_GROWTH, 1L << 30);
     }
 
     private static String megabytes(long bytes) {
