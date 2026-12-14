@@ -104,6 +104,37 @@ Stream Forge предлагает другой подход.
 
 Подробное описание процесса разработки приведено в [Forge Workflow](docs/forge-workflow.md).
 
+Не хотите ставить Java — откройте кузницу в контейнере, следующий раздел.
+
+## 🐳 Открыть в контейнере
+
+Второй путь — без Java на компьютере. Кузница открывается в готовой среде: образ
+`ghcr.io/hammerhall/workspace-java:25` с Java 25 внутри, редактор работает в контейнере. Нужны Docker
+(Docker Desktop или Docker Engine) и VS Code с расширением Dev Containers или IntelliJ IDEA.
+
+**VS Code** — [открыть Stream Forge в контейнере](https://vscode.dev/redirect?url=vscode://ms-vscode-remote.remote-containers/cloneInVolume?url=https://github.com/Hammerhall/project-stream-forge).
+Ссылка клонирует кузницу в том Docker — без форка — и открывает её внутри контейнера.
+
+**IntelliJ IDEA** (платная, 2025.3 и новее) — Remote Development → Dev Containers → New Dev Container →
+From VCS Project → адрес кузницы `https://github.com/Hammerhall/project-stream-forge` → Build Container and
+Continue.
+
+Первое открытие дольше обычного: скачивается образ, несколько сотен мегабайт. Когда контейнер готов, подсказка
+в терминале скажет, что делать дальше:
+
+```bash
+./hammerhall login            # один раз: ключ хранится в томе Docker и переживает пересоздание контейнера
+./hammerhall pull <код>       # взять задачу
+./hammerhall submit <файл>    # отправить решение
+```
+
+Вход и скачанные данные задач лежат в томе `hammerhall-home`, кэш Maven — в `hammerhall-m2`. Оба тома общие
+для всех кузниц Hammerhall и переживают пересоздание контейнера.
+
+> ⚠️ Исходники при этом лежат в томе Docker, а не в папке на диске: удалили том — потеряли всё, что не запушено.
+> `submit` отправляет на проверку только текст решения — это не копия вашей работы. Своя копия — форк
+> и `git push` в него — по желанию.
+
 ## 🧪 О тестах
 
 Готового запуска в задачах нет. Над классом каждой задачи написано, как
@@ -230,6 +261,9 @@ hammerhall.bat submit MovCode0002
 ### Что нужно
 
 Java 25 — та же, на которой запускаются задачи. Больше ничего.
+
+Или Docker и VS Code / IntelliJ IDEA — тогда и Java не нужна: кузница открывается в контейнере
+(раздел «Открыть в контейнере» выше).
 
 ---
 

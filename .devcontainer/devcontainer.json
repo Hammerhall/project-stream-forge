@@ -1,0 +1,27 @@
+// Профиль Dev Containers: кузница открывается в готовой среде — Java 25 уже внутри, ставить ничего не нужно.
+// Файл одинаковый во всех кузницах Hammerhall.
+{
+  "name": "Кузница Hammerhall",
+  // Образ среды — по тегу канала 25: новый проверенный выпуск приходит, когда контейнер пересоздаётся.
+  "image": "ghcr.io/hammerhall/workspace-java:25",
+  // Пользователь образа — dev; на Linux его uid подстраивается под владельца файлов на компьютере.
+  "containerUser": "dev",
+  "remoteUser": "dev",
+  "updateRemoteUserUID": true,
+  // Тома общие для всех кузниц и переживают пересоздание контейнера: вход и данные задач, кэш Maven.
+  "mounts": [
+    "source=hammerhall-home,target=/home/dev/.hammerhall,type=volume",
+    "source=hammerhall-m2,target=/home/dev/.m2,type=volume"
+  ],
+  // После создания: клиент скачивается и сверяется, проект собирается своей обёрткой Maven,
+  // подсказка говорит, что делать дальше.
+  "postCreateCommand": "if [ -f ./hammerhall ]; then ./hammerhall version; fi && ./mvnw -B -q compile && hammerhall-welcome",
+  "customizations": {
+    "vscode": {
+      "extensions": ["vscjava.vscode-java-pack"]
+    },
+    "jetbrains": {
+      "backend": "IntelliJ"
+    }
+  }
+}
