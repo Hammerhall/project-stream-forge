@@ -14,9 +14,12 @@
     "source=hammerhall-home,target=/home/dev/.hammerhall,type=volume",
     "source=hammerhall-m2,target=/home/dev/.m2,type=volume"
   ],
-  // После создания: клиент скачивается и сверяется, проект собирается своей обёрткой Maven,
+  // После создания: клиент скачивается и сверяется; Maven заранее скачивает плагины сборки (без их зависимостей —
+  // иначе IntelliJ при первом открытии красит их во вкладке Maven красным) и собирает проект своей обёрткой;
   // подсказка говорит, что делать дальше.
-  "postCreateCommand": "if [ -f ./hammerhall ]; then ./hammerhall version; fi && ./mvnw -B -q compile && hammerhall-welcome",
+  "postCreateCommand": "if [ -f ./hammerhall ]; then ./hammerhall version; fi && ./mvnw -B -q org.apache.maven.plugins:maven-dependency-plugin:3.11.0:resolve-plugins -DexcludeTransitive=true compile && hammerhall-welcome",
+  // VS Code открывает окно, когда команда выше закончилась (IntelliJ ключ не читает).
+  "waitFor": "postCreateCommand",
   "customizations": {
     "vscode": {
       "extensions": ["vscjava.vscode-java-pack"]
