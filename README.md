@@ -117,7 +117,8 @@ Stream Forge предлагает другой подход.
 
 **IntelliJ IDEA** (платная, 2025.3 и новее) — Remote Development → Dev Containers → New Dev Container →
 From VCS Project → адрес кузницы `https://github.com/Hammerhall/project-stream-forge` → Build Container and
-Continue.
+Continue. JDK проекта IntelliJ выставит сама — в кузнице лежит `.idea/misc.xml` с JDK 25. Если всё же видите
+«Project JDK is not defined»: File → Project Structure → SDK → Add JDK → `/opt/java/openjdk`.
 
 Первое открытие дольше обычного: скачивается образ, несколько сотен мегабайт. Когда контейнер готов, подсказка
 в терминале скажет, что делать дальше:
