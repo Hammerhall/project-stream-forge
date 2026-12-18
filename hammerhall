@@ -36,7 +36,7 @@
 # ============================================================
 set -euo pipefail
 
-VERSION="0.2.0"
+VERSION="0.3.0"
 REPO="Hammerhall/hammerhall-cli"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

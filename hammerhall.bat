@@ -53,7 +53,7 @@ for /f "tokens=2 delims=:" %%p in ('chcp') do set PAGE=%%p
 set PAGE=%PAGE: =%
 chcp 65001 >nul
 
-set VERSION=0.2.0
+set VERSION=0.3.0
 set REPO=Hammerhall/hammerhall-cli
 
 set ROOT=%~dp0
